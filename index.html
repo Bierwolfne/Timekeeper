@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Timekeeper Picker</title>
+<style>
+  :root {
+    --indigo: #4f46e5;
+    --indigo-dark: #4338ca;
+    --slate-50: #f8fafc;
+    --slate-100: #f1f5f9;
+    --slate-200: #e2e8f0;
+    --slate-300: #cbd5e1;
+    --slate-400: #94a3b8;
+    --slate-500: #64748b;
+    --slate-700: #334155;
+    --slate-800: #1e293b;
+    --emerald-50: #ecfdf5;
+    --emerald-300: #6ee7b7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--slate-50);
+    color: var(--slate-800);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .wrap { width: 100%; max-width: 520px; }
+  header h1 { font-size: 24px; font-weight: 700; color: var(--slate-800); }
+  header p { font-size: 14px; color: var(--slate-500); margin-top: 4px; }
+
+  .banner {
+    display: none;
+    background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+    font-size: 13px; padding: 10px 12px; border-radius: 8px; margin: 12px 0;
+    white-space: pre-wrap; word-break: break-word;
+  }
+
+  .display {
+    border: 2px dashed var(--slate-200);
+    background: #fff;
+    border-radius: 16px;
+    padding: 28px;
+    text-align: center;
+    margin: 20px 0;
+    transition: all .2s;
+  }
+  .display.rolling { border: 2px solid #c7d2fe; background: #eef2ff; }
+  .display.done { border: 2px solid var(--emerald-300); background: var(--emerald-50); }
+  .display .label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: .05em;
+    color: var(--slate-400); margin-bottom: 4px;
+  }
+  .display .name { font-size: 30px; font-weight: 700; }
+  .display.rolling .name { font-size: 24px; }
+  .display .empty { color: var(--slate-400); padding: 8px 0; }
+  .display .empty b { color: var(--slate-700); }
+
+  .pick-btn {
+    width: 100%;
+    background: var(--indigo);
+    color: #fff;
+    font-weight: 600;
+    font-size: 16px;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .pick-btn:hover { background: var(--indigo-dark); }
+  .pick-btn:disabled { background: var(--slate-300); cursor: not-allowed; }
+
+  .error { color: #e11d48; font-size: 14px; text-align: center; margin-top: 8px; }
+
+  .meta {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--slate-500);
+    margin: 12px 4px 16px;
+  }
+
+  .card {
+    background: #fff;
+    border: 1px solid var(--slate-200);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--slate-100);
+  }
+  .card-head span { font-weight: 600; font-size: 14px; color: var(--slate-700); }
+  .reset {
+    background: none; border: none; cursor: pointer;
+    font-size: 12px; color: var(--slate-500);
+  }
+  .reset:hover { color: var(--indigo); }
+
+  ul { list-style: none; }
+  li {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #f8fafc;
+  }
+  li:last-child { border-bottom: none; }
+  .check {
+    width: 20px; height: 20px; flex-shrink: 0;
+    border: 2px solid var(--slate-300);
+    border-radius: 5px; background: #fff;
+    cursor: pointer; display: flex;
+    align-items: center; justify-content: center;
+    color: #fff; font-size: 13px; line-height: 1;
+  }
+  .check.on { background: var(--indigo); border-color: var(--indigo); }
+  .person { flex: 1; font-size: 14px; }
+  .person.off { color: var(--slate-400); text-decoration: line-through; }
+  .remove {
+    background: none; border: none; cursor: pointer;
+    color: var(--slate-300); font-size: 18px; line-height: 1;
+    padding: 0 4px;
+  }
+  .remove:hover { color: #f43f5e; }
+
+  .empty-roster { text-align: center; color: var(--slate-400); font-size: 14px; padding: 24px 16px; }
+
+  .add-row {
+    display: flex; gap: 8px; padding: 12px;
+    background: var(--slate-50);
+    border-top: 1px solid var(--slate-100);
+  }
+  .add-row input {
+    flex: 1; padding: 9px 12px; font-size: 14px;
+    border: 1px solid var(--slate-200); border-radius: 8px;
+    outline: none;
+  }
+  .add-row input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px #e0e7ff; }
+  .add-btn {
+    background: var(--slate-800); color: #fff; border: none;
+    font-size: 14px; font-weight: 500; padding: 0 16px;
+    border-radius: 8px; cursor: pointer;
+  }
+  .add-btn:hover { background: #0f172a; }
+
+  .footnote { text-align: center; font-size: 12px; color: var(--slate-400); margin-top: 16px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Timekeeper Picker</h1>
+      <p>Uncheck anyone on call or with immunity, then pick.</p>
+    </header>
+
+    <div class="banner" id="banner"></div>
+
+    <div class="display" id="display">
+      <div class="empty">Press <b>Pick Timekeeper</b> to select someone</div>
+    </div>
+
+    <button class="pick-btn" id="pickBtn">Pick Timekeeper</button>
+    <div class="error" id="error" style="display:none;"></div>
+
+    <div class="meta">
+      <span id="count">0 of 0 eligible</span>
+      <span id="lastInfo"></span>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span>Team roster</span>
+        <button class="reset" id="resetBtn">&#8634; Reset checks</button>
+      </div>
+      <ul id="list"></ul>
+      <div class="empty-roster" id="emptyRoster">Add your team members below to get started.</div>
+      <div class="add-row">
+        <input id="nameInput" placeholder="Add a name..." />
+        <button class="add-btn" id="addBtn">+ Add</button>
+      </div>
+    </div>
+
+    <p class="footnote">The roster saves automatically in this browser between meetings.</p>
+  </div>
+
+<script>
+  // Surface any unexpected error visibly instead of silently dying.
+  window.onerror = function (msg) {
+    var b = document.getElementById("banner");
+    if (b) { b.style.display = "block"; b.textContent = "Error: " + msg; }
+    return false;
+  };
+
+  (function () {
+    "use strict";
+
+    var STORAGE_KEY = "timekeeper-state-v2";
+
+    var DEFAULT_NAMES = [
+      "Alanna Bailey", "Antonio Nevarez", "Bradley Beler",
+      "Charles Kaneb", "Christopher Shipman", "Coleman Beggs", "Conner Alderson",
+      "Daniel Chapman", "David Keeler", "Drake Benner", "Erin Troy Flores",
+      "Gavin Blair", "Gerald Colter", "Jessica Maier", "Jing Da Wang",
+      "Joseph Tobin", "Kelly Seiler Vocke", "Michael Walker", "Miles Johnson",
+      "Nicholas Bierwolf", "Nicholas Lamanna"
+    ];
+
+    function defaultRoster() {
+      return DEFAULT_NAMES.map(function (n) {
+        return { id: n, name: n, eligible: true };
+      });
+    }
+
+    var state = { roster: defaultRoster(), lastPicked: null };
+
+    function load() {
+      // The roster always comes from the names baked into this file, so the
+      // published link always shows the current list. We only remember who was
+      // picked last, so they can be skipped next time.
+      try {
+        var raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && parsed.lastPicked != null) state.lastPicked = parsed.lastPicked;
+        }
+      } catch (e) { /* sandbox without storage -> run in memory */ }
+    }
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ lastPicked: state.lastPicked })); }
+      catch (e) { /* ignore */ }
+    }
+
+    var listEl = document.getElementById("list");
+    var emptyEl = document.getElementById("emptyRoster");
+    var countEl = document.getElementById("count");
+    var lastEl = document.getElementById("lastInfo");
+    var displayEl = document.getElementById("display");
+    var errorEl = document.getElementById("error");
+    var pickBtn = document.getElementById("pickBtn");
+    var nameInput = document.getElementById("nameInput");
+
+    var rolling = false;
+
+    function eligible() {
+      return state.roster.filter(function (p) { return p.eligible; });
+    }
+
+    function render() {
+      listEl.innerHTML = "";
+      state.roster.forEach(function (p) {
+        var li = document.createElement("li");
+
+        var chk = document.createElement("button");
+        chk.className = "check" + (p.eligible ? " on" : "");
+        chk.innerHTML = p.eligible ? "&#10003;" : "";
+        chk.onclick = function () { p.eligible = !p.eligible; save(); render(); };
+
+        var nm = document.createElement("span");
+        nm.className = "person" + (p.eligible ? "" : " off");
+        nm.textContent = p.name;
+
+        var rm = document.createElement("button");
+        rm.className = "remove";
+        rm.innerHTML = "&#10005;";
+        rm.title = "Remove";
+        rm.onclick = function () {
+          state.roster = state.roster.filter(function (x) { return x.id !== p.id; });
+          save(); render();
+        };
+
+        li.appendChild(chk); li.appendChild(nm); li.appendChild(rm);
+        listEl.appendChild(li);
+      });
+
+      emptyEl.style.display = state.roster.length ? "none" : "block";
+
+      var elig = eligible();
+      countEl.textContent = elig.length + " of " + state.roster.length + " eligible";
+
+      var last = null;
+      for (var i = 0; i < state.roster.length; i++) {
+        if (state.roster[i].id === state.lastPicked) { last = state.roster[i]; break; }
+      }
+      lastEl.textContent = last ? "Last pick: " + last.name + " (skipped next time)" : "";
+
+      pickBtn.disabled = rolling || elig.length === 0;
+    }
+
+    function showWinner(person, isRolling, done) {
+      displayEl.className = "display" + (isRolling ? " rolling" : (done ? " done" : ""));
+      var label = isRolling ? "Selecting..." : "This week's timekeeper";
+      var labelDiv = document.createElement("div");
+      labelDiv.className = "label";
+      labelDiv.textContent = label;
+      var nameDiv = document.createElement("div");
+      nameDiv.className = "name";
+      nameDiv.textContent = person.name;
+      displayEl.innerHTML = "";
+      displayEl.appendChild(labelDiv);
+      displayEl.appendChild(nameDiv);
+    }
+
+    function addPerson() {
+      var name = nameInput.value.trim();
+      if (!name) return;
+      state.roster.push({ id: Date.now() + Math.random(), name: name, eligible: true });
+      nameInput.value = "";
+      save(); render();
+    }
+
+    function pick() {
+      errorEl.style.display = "none";
+      var pool = eligible();
+      if (pool.length === 0) {
+        errorEl.textContent = "No one is eligible - check at least one person.";
+        errorEl.style.display = "block";
+        return;
+      }
+      if (pool.length > 1 && state.lastPicked != null) {
+        var filtered = pool.filter(function (p) { return p.id !== state.lastPicked; });
+        if (filtered.length) pool = filtered;
+      }
+
+      rolling = true; render();
+      var ticks = 0, total = 18;
+      var timer = setInterval(function () {
+        showWinner(pool[Math.floor(Math.random() * pool.length)], true, false);
+        ticks++;
+        if (ticks >= total) {
+          clearInterval(timer);
+          var chosen = pool[Math.floor(Math.random() * pool.length)];
+          state.lastPicked = chosen.id;
+          rolling = false;
+          save();
+          showWinner(chosen, false, true);
+          render();
+        }
+      }, 70);
+    }
+
+    document.getElementById("addBtn").onclick = addPerson;
+    nameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") addPerson();
+    });
+    pickBtn.onclick = pick;
+    document.getElementById("resetBtn").onclick = function () {
+      state.roster.forEach(function (p) { p.eligible = true; });
+      save(); render();
+    };
+
+    load();
+    render();
+  })();
+</script>
+</body>
+</html>
